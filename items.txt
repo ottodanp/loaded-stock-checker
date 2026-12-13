@@ -1,0 +1,7 @@
+# One product per line.
+# Full URLs or loaded.com slugs both work, e.g.:
+#   https://www.loaded.com/bodycam-pc-steam
+#   bodycam-pc-steam
+# Lines starting with # are ignored.
+
+https://www.loaded.com/bodycam-pc-steam

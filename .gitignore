@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+stock.db
+stock.db-shm
+stock.db-wal
