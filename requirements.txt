@@ -1,1 +1,4 @@
+aiohttp>=3.9
 playwright>=1.55
+# Optional: lets aiohttp decode the brotli responses the site sends.
+brotli>=1.1

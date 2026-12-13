@@ -3,3 +3,5 @@ __pycache__/
 stock.db
 stock.db-shm
 stock.db-wal
+aiohttp_session.json
+*.session.json

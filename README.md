@@ -14,10 +14,10 @@ its price is written to a `price_history` table.
 - Windows
 - Python 3.10+
 - Google Chrome installed
-- Install the one dependency:
+- Install the dependencies:
 
 ```powershell
-python -m pip install playwright
+python -m pip install -r requirements.txt
 ```
 
 No browser download is needed — the script uses your installed Chrome.
@@ -85,6 +85,76 @@ python bodycam_stock.py --interval 120 --no-open --no-sound
 
 # One-off check of a specific product
 python bodycam_stock.py --url https://www.loaded.com/bodycam-pc-steam --once
+```
+
+## Library use (aiohttp)
+
+`loaded_client.py` is a small async library for using loaded.com from your own
+code. Its main function takes an `aiohttp.ClientSession` and equips it with the
+browser-style headers, loaded.com cookies, and response-header limit the site
+needs:
+
+```python
+import asyncio
+
+import aiohttp
+
+from loaded_client import LoadedChallengeError, equip_session, fetch_product
+
+
+async def main():
+    async with aiohttp.ClientSession() as session:
+        info = await equip_session(session)
+        print(f"equipped with {info.cookie_count} cookies from {info.source}")
+
+        try:
+            snapshot = await fetch_product(session)
+        except LoadedChallengeError:
+            await equip_session(session, force_refresh=True)
+            snapshot = await fetch_product(session)
+
+        print(snapshot.name, snapshot.state, snapshot.currency, snapshot.price)
+
+
+asyncio.run(main())
+```
+
+How it fits together:
+
+- `equip_session(session)` adds the User-Agent, Accept/Sec-Fetch headers, client
+  hints and cookies. On first use it harvests cookies from a short headless
+  Chrome session and caches them in
+  `%LOCALAPPDATA%\loaded-stock-checker\aiohttp_session.json`; later calls reuse
+  the cache for 15 minutes. The cache holds session cookies, so keep it private.
+- It also raises aiohttp's 8 KB response-header limit. The site's
+  `Content-Security-Policy` header is larger than that, so a default session
+  would fail with a header-size error.
+- `fetch_product(session, url)` appends a cache-busting parameter, checks for
+  Cloudflare/HTTP errors, and returns a `ProductSnapshot` with `state`, `price`,
+  `currency`, `http_status` and `cf_cache`.
+- If you already have cookies, pass them directly and no browser is launched:
+
+```python
+await equip_session(
+    session,
+    cookies="cf_clearance=...; geoipcountrycode=GB",
+    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) ... Chrome/159.0.0.0 Safari/537.36",
+)
+```
+
+Use the same User-Agent the cookies came from — Cloudflare clearance is tied to
+it.
+
+Run the bundled example:
+
+```powershell
+python example_aiohttp.py
+```
+
+Run the unit tests:
+
+```powershell
+python -m unittest discover -s tests -v
 ```
 
 ## SQLite database
